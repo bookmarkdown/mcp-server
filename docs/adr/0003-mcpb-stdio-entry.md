@@ -24,10 +24,10 @@ Add a `stdio` CLI mode (`bookmarkdown-mcp-server stdio`) and ship it as an `.mcp
 ## Consequences
 
 * stdout in `stdio` mode carries only JSON-RPC; startup messages and diagnostics go to stderr, as before.
-* The bundle declares `node >=22.23.3`. Claude Desktop runs bundles with its built-in Node.js runtime; its exact version is not documented, so real installation must confirm it before the bundle is called supported.
+* The bundle declares `node >=22.23.3`. Claude Desktop runs bundles with its built-in Node.js runtime, whose version is not documented. Both modes log the package version, mode, Node.js version and executable path to stderr at startup, so the host's log shows the runtime in use.
 * All invariants in `AGENTS.md` (token separation, Origin and hello checks, schema validation, limits, no automatic retry) apply unchanged, because both modes share the daemon.
 * Publishing `.mcpb` files (for example as GitHub Release assets) and real Claude Desktop plus Chrome extension verification remain open in [todo](../todo.md).
 
 ## Verification
 
-`tests/stdio.test.mjs` covers initialize, the 21-tool list, a structured `EXTENSION_NOT_CONNECTED` tool error, the management page running in the same process, clean stdout, exit on stdin close with ports released, and failure on an occupied port. `npm run pack:mcpb` was run on Linux and the extracted bundle was started with the manifest's command from a different working directory.
+`tests/stdio.test.mjs` covers initialize, the 21-tool list, a structured `EXTENSION_NOT_CONNECTED` tool error, the management page running in the same process, clean stdout, exit on stdin close with ports released, and failure on an occupied port. `npm run pack:mcpb` was run on Linux and the extracted bundle was started with the manifest's command from a different working directory. On Windows 11 with the MSIX build of Claude Desktop, the 0.6.0 bundle installed from Settings > Extensions and ran under Claude Desktop's built-in Node.js service; it reused the existing settings file and tokens, served the management page, and answered read-only tools over HTTP after the extension was enabled again. Tool calls from a Claude Desktop conversation and the built-in Node.js version are not verified yet.

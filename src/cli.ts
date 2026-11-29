@@ -5,6 +5,7 @@ import { startDaemon } from './daemon/service.js';
 import type { RuntimeMode } from './config.js';
 import { SettingsStore } from './settings.js';
 import { startStdio } from './stdio.js';
+import { PACKAGE_VERSION } from './version.js';
 
 export async function runCli(
   runtimeMode: RuntimeMode = 'production',
@@ -21,6 +22,8 @@ export async function runCli(
       );
     }
 
+    // Desktop hosts run the server with their own bundled Node.js; log which one.
+    console.error(`BookMarkdown MCP server ${PACKAGE_VERSION} (${mode}) on Node.js ${process.version} (${process.execPath})`);
     const settings = await SettingsStore.load();
     if (mode === 'stdio') {
       const session = await startStdio({

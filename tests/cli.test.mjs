@@ -119,6 +119,7 @@ test('keeps package defaults in production and routes the dev entrypoint explici
   );
   assert.equal(production.code, 1);
   assert.match(production.stderr, /BOOKMARKDOWN_EXTENSION_IDS contains an invalid/);
+  assert.ok(production.stderr.includes(`(daemon) on Node.js ${process.version}`), production.stderr);
 
   const occupied = createNetServer();
   await new Promise((resolve, reject) => {

@@ -76,6 +76,7 @@ test('stdio mode serves MCP on stdin/stdout, keeps the bridge running and exits 
   const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(httpPort), BOOKMARKDOWN_WS_PORT: String(wsPort) });
   await session.ready;
   assert.match(session.state.stderr, new RegExp(`settings page: http://127\\.0\\.0\\.1:${httpPort}/`));
+  assert.ok(session.state.stderr.includes(`(stdio) on Node.js ${process.version} (${process.execPath})`), session.state.stderr);
 
   session.send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'stdio-test', version: '1.0.0' } } });
   const initialized = await session.response(1);
