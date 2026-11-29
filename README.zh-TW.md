@@ -75,7 +75,7 @@ npm start
 
 ### Claude Desktop（MCP Bundle，預覽）
 
-`npm run pack:mcpb` 會產生 `build/mcpb/bookmarkdown-mcp-server-<version>.mcpb`。請在 Claude Desktop 的 Settings > Extensions 頁面安裝；上傳外掛程式的對話框不接受 `.mcpb`，Windows 上點兩下檔案也不會安裝。安裝後 Claude Desktop 會用內建的 Node.js 自行以 `stdio` 模式啟動 server，同一行程內也會執行 extension bridge 與本機設定頁。開啟 `http://127.0.0.1:38472/`，用一鍵配對連接 extension。安裝包與 daemon 共用同一個設定檔與 token。同一台電腦只有一個 server 能占用 port：若 daemon 或另一份安裝包已在執行，安裝包會透過 HTTP `/mcp` 轉送給它，不另起 bridge（[ADR 0004](docs/adr/0004-stdio-forwarding-to-running-server.md)）。從 daemon 改用安裝包時，extension 可能在沒有 server 的期間已停止重試，請在 extension 設定中重新啟用連線。Claude Desktop 會為 Cowork 與 Code 工作階段另外啟動一份 server，那一份會轉送給第一份。已在 Windows 驗證，macOS 尚未測試，詳見 [ADR 0003](docs/adr/0003-mcpb-stdio-entry.md)。
+從 [GitHub Releases](https://github.com/bookmarkdown/mcp-server/releases) 下載 `bookmarkdown-mcp-server-<version>.mcpb`，或在 source checkout 執行 `npm run pack:mcpb`（輸出在 `build/mcpb/`）。請在 Claude Desktop 的 Settings > Extensions 頁面安裝；上傳外掛程式的對話框不接受 `.mcpb`，Windows 上點兩下檔案也不會安裝。安裝後 Claude Desktop 會用內建的 Node.js 自行以 `stdio` 模式啟動 server，同一行程內也會執行 extension bridge 與本機設定頁。開啟 `http://127.0.0.1:38472/`，用一鍵配對連接 extension。安裝包與 daemon 共用同一個設定檔與 token。同一台電腦只有一個 server 能占用 port：若 daemon 或另一份安裝包已在執行，安裝包會透過 HTTP `/mcp` 轉送給它，不另起 bridge（[ADR 0004](docs/adr/0004-stdio-forwarding-to-running-server.md)）。從 daemon 改用安裝包時，extension 可能在沒有 server 的期間已停止重試，請在 extension 設定中重新啟用連線。Claude Desktop 會為 Cowork 與 Code 工作階段另外啟動一份 server，那一份會轉送給第一份。已在 Windows 驗證，macOS 尚未測試，詳見 [ADR 0003](docs/adr/0003-mcpb-stdio-entry.md)。
 
 所有 agent 共用憑證、browser instances、權限與請求額度，沒有分頁獨占。請協調衝突的分頁操作，詳見[請求配對與上限](docs/architecture.md#多-agent-請求配對與共享狀態)。
 
