@@ -5,6 +5,7 @@ import { startDaemon } from './daemon/service.js';
 import type { RuntimeMode } from './config.js';
 import { SettingsStore } from './settings.js';
 import { startStdio } from './stdio.js';
+import { startStdioProxy } from './stdio-proxy.js';
 import { PACKAGE_VERSION } from './version.js';
 
 export async function runCli(
@@ -26,10 +27,18 @@ export async function runCli(
     console.error(`BookMarkdown MCP server ${PACKAGE_VERSION} (${mode}) on Node.js ${process.version} (${process.execPath})`);
     const settings = await SettingsStore.load();
     if (mode === 'stdio') {
-      const session = await startStdio({
-        env: settings.effectiveEnv(), settings, runtimeMode,
-        onLog: (message) => console.error(message),
-      });
+      const env = settings.effectiveEnv();
+      const onLog = (message: string) => console.error(message);
+      let session;
+      try {
+        session = await startStdio({ env, settings, runtimeMode, onLog });
+      } catch (error) {
+        // Hosts such as Claude Desktop start more than one copy; later copies forward to the one that owns the ports.
+        const proxy = isPortInUse(error) ? await startStdioProxy({ env, onLog }) : undefined;
+        if (!proxy) throw error;
+        console.error(`BookMarkdown MCP server already runs on this machine; forwarding stdio to ${proxy.mcpUrl}.`);
+        process.exit(await proxy.closed);
+      }
       console.error(`BookMarkdown MCP server running on stdio. Pair the extension from the settings page: ${session.daemon.managementUrl}`);
       return;
     }
@@ -51,6 +60,11 @@ export async function runCli(
     setTimeout(exit, 1000).unref();
     process.stderr.write(`BookMarkdown MCP server failed to start: ${message}\n`, exit);
   }
+}
+
+function isPortInUse(error: unknown): boolean {
+  if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'EADDRINUSE') return true;
+  return error instanceof Error && /EADDRINUSE|already in use/.test(error.message);
 }
 
 function isExecutedFile(): boolean {

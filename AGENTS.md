@@ -28,7 +28,7 @@ npm run pack:mcpb       # 產生 build/mcpb/*.mcpb
 * MCP transport：SDK v2 `NodeStreamableHTTPServerTransport`，每個 POST 獨立 server／transport、無狀態 JSON；每次請求驗證 Bearer、Host、Origin，不提供 CORS
 * stdout 不輸出協定訊息；診斷與錯誤寫 stderr
 * HTTP 與 WebSocket 預設 loopback；區網開關只接受 loopback／RFC1918 peers 與私有 Host，TLS 選配；port 占用或設定失效時啟動失敗並清理，不掃描替代 port
-* CLI 只接受 `daemon` 與 `stdio`（MCPB 桌面安裝包用，同一行程內跑完整 daemon，[ADR 0003](docs/adr/0003-mcpb-stdio-entry.md)）；不從 `NODE_ENV` 推斷 runtime mode。設定檔首次建立兩組獨立 token（agent、extension），ENV 優先；設定頁僅限本機，保存後重啟生效
+* CLI 只接受 `daemon` 與 `stdio`（MCPB 桌面安裝包用，同一行程內跑完整 daemon，[ADR 0003](docs/adr/0003-mcpb-stdio-entry.md)；port 已由 BookMarkdown server 占用時改為轉送到它的 HTTP `/mcp`，[ADR 0004](docs/adr/0004-stdio-forwarding-to-running-server.md)）；不從 `NODE_ENV` 推斷 runtime mode。設定檔首次建立兩組獨立 token（agent、extension），ENV 優先；設定頁僅限本機，保存後重啟生效
 * WebSocket Origin 必須符合 `chrome-extension://[a-p]{32}` 且 hello ID 等於 Origin ID，並通過 pairing token；production 有設 `BOOKMARKDOWN_EXTENSION_IDS` 時才檢查清單。Origin 不是認證
 * Token 不得出現在 transport URL、命令列參數、log、MCP 回覆或 source control。唯一例外是本機管理頁經 CSRF 保護的[一鍵配對](docs/settings.md#one-click-extension-pairing)，只在 extension URL fragment 帶入 bridge token
 * 所有訊息、參數、回覆驗證 schema；維持 payload、連線、instance、pending request 與 timeout 上限；只接受 allowlist 操作
