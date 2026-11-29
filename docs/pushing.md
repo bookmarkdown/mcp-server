@@ -151,12 +151,14 @@ git tag -a "v$VERSION" -m "Release v$VERSION"
 git push origin "v$VERSION"
 ```
 
-Tag push 會啟動 `Publish to npm` workflow。Workflow 會重新執行測試、確認
-tag 版本與最新 `main` commit 相符，並檢查 npm registry 是否已有相同版本。
+Tag push 會啟動兩個 workflow：
+
+* `Publish to npm`（`publish.yml`）：重新執行測試、確認 tag 版本與最新 `main` commit 相符，並檢查 npm registry 是否已有相同版本。
+* `GitHub Release`（`release.yml`）：確認 tag 與 package 版本相符，以 `npm run pack:mcpb` 建置 `.mcpb`，用 CHANGELOG 該版段落建立 GitHub Release 並附上安裝包。Release 已存在時只替換安裝包。要替既有 tag 補建 release，在 Actions 手動執行此 workflow 並填入 tag。
 
 ## 發布後確認
 
-1. 確認 `Publish to npm` workflow 成功。
+1. 確認 `Publish to npm` 與 `GitHub Release` workflow 都成功，且 GitHub Release 附有 `bookmarkdown-mcp-server-<version>.mcpb`。
 2. 確認 npm registry 的 `latest` 是新版本。
 3. 從 registry 安裝新版本到乾淨環境。
 4. 使用 MCP client 完成 initialize smoke test。

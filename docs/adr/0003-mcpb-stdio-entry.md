@@ -27,7 +27,7 @@ Add a `stdio` CLI mode (`bookmarkdown-mcp-server stdio`) and ship it as an `.mcp
 * The bundle declares `node >=22.23.3`. Claude Desktop runs bundles with its built-in Node.js runtime, whose version is not documented. Both modes log the package version, mode, Node.js version and executable path to stderr at startup; Claude Desktop on Windows records server stderr in `%LOCALAPPDATA%\Claude\logs\main.log` with the `[UtilityProcess stderr]` prefix.
 * Claude Desktop starts one copy of the bundle for conversations and another for Cowork and Code sessions (its shared pool). Because the ports are fixed, only the first copy runs the daemon; later copies forward to it ([ADR 0004](0004-stdio-forwarding-to-running-server.md)).
 * All invariants in `AGENTS.md` (token separation, Origin and hello checks, schema validation, limits, no automatic retry) apply unchanged, because both modes share the daemon.
-* Publishing `.mcpb` files (for example as GitHub Release assets) and real Claude Desktop plus Chrome extension verification remain open in [todo](../todo.md).
+* Each `v*` tag builds the bundle in the `GitHub Release` workflow and attaches it to the GitHub Release for that tag. macOS verification remains open in [todo](../todo.md).
 
 ## Verification
 
