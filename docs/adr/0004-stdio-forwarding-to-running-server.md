@@ -28,4 +28,4 @@ When `stdio` cannot start because a port is in use, it probes `http://127.0.0.1:
 
 ## Verification
 
-`tests/stdio.test.mjs` covers forwarding `initialize`, `tools/list`, a tool call and a notification through a second copy; clean stdout and exit on stdin close while the owner keeps running; exit with an error once the owner stops; and no forwarding when the token is rejected or the port is held by a non-BookMarkdown listener.
+`tests/stdio.test.mjs` covers forwarding `initialize`, `tools/list`, a tool call and a notification through a second copy; clean stdout and exit on stdin close while the owner keeps running; exit with an error once the owner stops; and no forwarding when the token is rejected or the port is held by a non-BookMarkdown listener. On Windows with Claude Desktop 6.28899.6.0, the shared-pool copy of 0.6.2 forwarded (`negotiated protocol version: 2025-11-25`, 21 tools) and a Code session called `devices.list` and `browser.countOpenWindows`.
