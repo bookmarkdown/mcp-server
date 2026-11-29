@@ -54,11 +54,12 @@ Extension 負責排除 incognito，server 無法驗證。標題、URL 與頁面�
 * `docs/adr/`：架構決策；`docs/proposals/`：未定案方案；`docs/todo.md`：集中待辦
 * `docs/features.md` 隨工具變更同步；README 只在安裝、設定或使用流程改變時更新
 * npm 最新版可能落後 source（`npm view @bookmarkdown/mcp-server version`）；未發布功能不得寫成 npm 已提供。版本由 changesets 管理，對外變更要附 `.changeset/*.md`
+* 文件只寫現況：不寫「已移除」「不再」「舊版」「改為」這類變更敘述；刪除功能或內容時直接刪掉相關句子，不留說明。歷史由 git log、CHANGELOG 與被取代的 ADR 保存。例外：防止風險的不變條件可以寫成禁止事項（例如「token 不得出現在 URL」）
 * 個人或工具專屬的進度紀錄不放在本 repo
 
 ## Skills
 
-`.agents/skills/`（Claude Code 經 `.claude/skills` symlink 讀取）：`mcp-live-testing`、`security-audit`、`frontend-design`、`grilling`。只在任務明確符合或使用者要求時使用。
+`.agents/skills/`（Claude Code 經 `.claude/skills` symlink 讀取）：`mcp-live-testing`、`frontend-design`、`grilling`。只在任務明確符合或使用者要求時使用。
 
 ## 溝通
 
