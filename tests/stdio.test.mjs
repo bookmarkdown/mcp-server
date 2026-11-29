@@ -26,12 +26,15 @@ function within(promise, ms, message) {
   ]).finally(() => clearTimeout(timer));
 }
 
-function startStdio(t, env) {
-  const configDirectory = mkdtempSync(join(tmpdir(), 'bmd-stdio-'));
-  t.after(() => rmSync(configDirectory, { recursive: true, force: true }));
+function startStdio(t, env, { configFile, readyPattern = /running on stdio/ } = {}) {
+  if (!configFile) {
+    const configDirectory = mkdtempSync(join(tmpdir(), 'bmd-stdio-'));
+    t.after(() => rmSync(configDirectory, { recursive: true, force: true }));
+    configFile = join(configDirectory, 'config.json');
+  }
   const child = spawn(process.execPath, [cliPath, 'stdio'], {
     cwd: projectRoot,
-    env: { ...process.env, BOOKMARKDOWN_CONFIG_FILE: join(configDirectory, 'config.json'), ...env },
+    env: { ...process.env, BOOKMARKDOWN_CONFIG_FILE: configFile, ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const state = { stdout: '', stderr: '', messages: [], waiters: [] };
@@ -64,7 +67,7 @@ function startStdio(t, env) {
     check();
   }), 5000, () => `No response for request ${id}: ${state.stderr}`);
   const ready = within(new Promise((resolve, reject) => {
-    child.stderr.on('data', () => { if (/running on stdio/.test(state.stderr)) resolve(); });
+    child.stderr.on('data', () => { if (readyPattern.test(state.stderr)) resolve(); });
     child.once('close', () => reject(new Error(`stdio server exited early: ${state.stderr}`)));
   }), 5000, () => `stdio startup timed out: ${state.stderr}`);
   return { child, state, send, response, ready, exited };
@@ -76,6 +79,7 @@ test('stdio mode serves MCP on stdin/stdout, keeps the bridge running and exits 
   const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(httpPort), BOOKMARKDOWN_WS_PORT: String(wsPort) });
   await session.ready;
   assert.match(session.state.stderr, new RegExp(`settings page: http://127\\.0\\.0\\.1:${httpPort}/`));
+  assert.ok(session.state.stderr.includes(`(stdio) on Node.js ${process.version} (${process.execPath})`), session.state.stderr);
 
   session.send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'stdio-test', version: '1.0.0' } } });
   const initialized = await session.response(1);
@@ -109,14 +113,81 @@ test('stdio mode serves MCP on stdin/stdout, keeps the bridge running and exits 
 });
 
 test('stdio mode fails instead of picking another port when the daemon port is taken', async (t) => {
-  const occupied = createNetServer();
+  // A non-BookMarkdown listener that accepts connections and never answers, so the forwarding probe must time out.
+  const sockets = new Set();
+  const occupied = createNetServer((socket) => { sockets.add(socket); socket.once('close', () => sockets.delete(socket)); });
   await new Promise((resolve) => occupied.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise((resolve) => occupied.close(resolve)));
-  const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(occupied.address().port), BOOKMARKDOWN_WS_PORT: String(await freePort()) });
+  t.after(() => new Promise((resolve) => { for (const socket of sockets) socket.destroy(); occupied.close(resolve); }));
+  // The interval keeps the event loop alive, like a host-managed utility process.
+  const keepAlive = `--import=data:text/javascript,${encodeURIComponent('setInterval(() => {}, 1000)')}`;
+  const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(occupied.address().port), BOOKMARKDOWN_WS_PORT: String(await freePort()), NODE_OPTIONS: keepAlive });
   session.ready.catch(() => undefined);
   const exit = await within(session.exited, 5000, () => `stdio did not exit: ${session.state.stderr}`);
   assert.equal(exit.code, 1);
   assert.match(session.state.stderr, /BookMarkdown MCP server failed to start/);
   assert.equal(session.state.stdout, '');
   assert.equal(session.state.messages.length, 0);
+});
+
+test('a second stdio copy forwards to the server that owns the ports and exits when stdin closes', async (t) => {
+  const configDirectory = mkdtempSync(join(tmpdir(), 'bmd-stdio-shared-'));
+  t.after(() => rmSync(configDirectory, { recursive: true, force: true }));
+  const configFile = join(configDirectory, 'config.json');
+  const httpPort = await freePort();
+  const env = { BOOKMARKDOWN_MCP_PORT: String(httpPort), BOOKMARKDOWN_WS_PORT: String(await freePort()) };
+  const owner = startStdio(t, env, { configFile });
+  await owner.ready;
+
+  const keepAlive = `--import=data:text/javascript,${encodeURIComponent('setInterval(() => {}, 1000)')}`;
+  const copy = startStdio(t, { ...env, NODE_OPTIONS: keepAlive }, { configFile, readyPattern: /forwarding stdio/ });
+  await copy.ready;
+  assert.match(copy.state.stderr, new RegExp(`forwarding stdio to http://127\\.0\\.0\\.1:${httpPort}/mcp`));
+
+  copy.send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'stdio-copy', version: '1.0.0' } } });
+  assert.equal((await copy.response(1)).result.serverInfo.name, 'bookmarkdown-mcp-server');
+  copy.send({ method: 'notifications/initialized' });
+  copy.send({ id: 'list', method: 'tools/list', params: {} });
+  assert.equal((await copy.response('list')).result.tools.length, 21);
+  copy.send({ id: 3, method: 'tools/call', params: { name: 'devices.list', arguments: {} } });
+  const call = await copy.response(3);
+  assert.equal(call.result.isError, true);
+  assert.match(call.result.content[0].text, /EXTENSION_NOT_CONNECTED/);
+
+  copy.child.stdin.end();
+  const exit = await within(copy.exited, 5000, () => `stdio copy did not exit: ${copy.state.stderr}`);
+  assert.equal(exit.code, 0);
+  assert.equal(copy.state.stdout, '');
+  assert.equal(owner.child.exitCode, null, 'the owning server keeps running');
+});
+
+test('a stdio forwarder exits once the owning server stops', async (t) => {
+  const configDirectory = mkdtempSync(join(tmpdir(), 'bmd-stdio-owner-'));
+  t.after(() => rmSync(configDirectory, { recursive: true, force: true }));
+  const configFile = join(configDirectory, 'config.json');
+  const env = { BOOKMARKDOWN_MCP_PORT: String(await freePort()), BOOKMARKDOWN_WS_PORT: String(await freePort()) };
+  const owner = startStdio(t, env, { configFile });
+  await owner.ready;
+  const copy = startStdio(t, env, { configFile, readyPattern: /forwarding stdio/ });
+  await copy.ready;
+
+  owner.child.stdin.end();
+  await within(owner.exited, 5000, () => `owner did not exit: ${owner.state.stderr}`);
+  copy.send({ id: 7, method: 'tools/list', params: {} });
+  assert.match((await copy.response(7)).error.message, /owns the local ports stopped/);
+  const exit = await within(copy.exited, 5000, () => `forwarder did not exit: ${copy.state.stderr}`);
+  assert.equal(exit.code, 1);
+});
+
+test('a stdio copy does not forward to a server that rejects its MCP token', async (t) => {
+  const httpPort = await freePort();
+  const env = { BOOKMARKDOWN_MCP_PORT: String(httpPort), BOOKMARKDOWN_WS_PORT: String(await freePort()) };
+  const owner = startStdio(t, env);
+  await owner.ready;
+  const stranger = startStdio(t, env);
+  stranger.ready.catch(() => undefined);
+  const exit = await within(stranger.exited, 5000, () => `stdio did not exit: ${stranger.state.stderr}`);
+  assert.equal(exit.code, 1);
+  assert.match(stranger.state.stderr, /failed to start/);
+  assert.doesNotMatch(stranger.state.stderr, /forwarding/);
+  assert.equal(stranger.state.stdout, '');
 });

@@ -13,7 +13,7 @@ flowchart LR
     C["Browser extension"] <-->|"WebSocket / WSS<br/>pairing token"| D
 ```
 
-使用者啟動單一 daemon；agent 直接呼叫 HTTP endpoint。MCPB 桌面安裝包改由桌面 app 以 `stdio` 模式啟動同一個 daemon，並在同一行程內透過 stdin/stdout 提供 MCP（[ADR 0003](adr/0003-mcpb-stdio-entry.md)）。Daemon 擁有 WebSocket listener、extension 連線、工具執行與記憶體內 instance registry；重啟後 registry 清空，由 extension 重連並重新註冊。
+使用者啟動單一 daemon；agent 直接呼叫 HTTP endpoint。MCPB 桌面安裝包改由桌面 app 以 `stdio` 模式啟動同一個 daemon，並在同一行程內透過 stdin/stdout 提供 MCP（[ADR 0003](adr/0003-mcpb-stdio-entry.md)）；後啟動的 `stdio` 副本只把 JSON-RPC 轉送到已執行 server 的 HTTP `/mcp`（[ADR 0004](adr/0004-stdio-forwarding-to-running-server.md)）。Daemon 擁有 WebSocket listener、extension 連線、工具執行與記憶體內 instance registry；重啟後 registry 清空，由 extension 重連並重新註冊。
 
 ## HTTP transport
 
