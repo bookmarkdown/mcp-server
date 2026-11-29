@@ -38,6 +38,7 @@ export class DaemonService {
   #state: DaemonState = 'starting';
   #closePromise: Promise<void> | undefined;
   #management: ManagementService | undefined;
+  readonly #shutdownController = new AbortController();
 
   private constructor(
     private readonly bridge: BridgeService,
@@ -116,6 +117,18 @@ export class DaemonService {
     return `${this.config.tlsCertFile ? 'wss' : 'ws'}://${this.config.host === '0.0.0.0' ? '127.0.0.1' : this.config.host}:${this.bridge.port}/`;
   }
   public get pendingRequestCount(): number { return this.#active.size; }
+  public get managementUrl(): string { return `http://127.0.0.1:${this.httpConfig.port}/`; }
+
+  /** Bridge-backed tools that are cancelled by `signal` and by daemon shutdown. */
+  public createToolExecutor(signal?: AbortSignal): ToolExecutor {
+    const stop = signal ? AbortSignal.any([signal, this.#shutdownController.signal]) : this.#shutdownController.signal;
+    const executor = createBridgeExecutor(this.bridge);
+    return Object.fromEntries(Object.entries(executor).map(([name, execute]) => [name,
+      (args: never, context: { signal?: AbortSignal }) => execute(args, {
+        signal: context.signal ? AbortSignal.any([context.signal, stop]) : stop,
+      }),
+    ])) as ToolExecutor;
+  }
 
   async #handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
     if (this.#management && (req.url === '/' || req.url?.startsWith('/assets/') || req.url?.startsWith('/api/'))) {
@@ -142,13 +155,7 @@ export class DaemonService {
       res.writeHead(503, { 'Retry-After': '1' }).end(); return;
     }
     const controller = new AbortController();
-    const executor = createBridgeExecutor(this.bridge);
-    const guarded = Object.fromEntries(Object.entries(executor).map(([name, execute]) => [name,
-      (args: never, context: { signal?: AbortSignal }) => execute(args, {
-        signal: context.signal ? AbortSignal.any([context.signal, controller.signal]) : controller.signal,
-      }),
-    ])) as ToolExecutor;
-    const server = createMcpServer(guarded);
+    const server = createMcpServer(this.createToolExecutor(controller.signal));
     const transport = new NodeStreamableHTTPServerTransport({
       sessionIdGenerator: undefined, enableJsonResponse: true,
       maxRequestBodySize: this.config.maxPayloadBytes,
@@ -195,6 +202,8 @@ export class DaemonService {
       this.#drainWaiters.add(finish);
     });
     const forceHttpClose = this.#active.size > 0;
+    // Abort only after the drain window, so in-flight calls can still finish.
+    this.#shutdownController.abort();
     for (const active of this.#active) { active.controller.abort(); active.response.destroy(); }
     const results = await Promise.allSettled([
       ...[...this.#active].map((active) => active.server.close()), this.bridge.close(),

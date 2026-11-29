@@ -13,7 +13,7 @@ flowchart LR
     C["Browser extension"] <-->|"WebSocket / WSS<br/>pairing token"| D
 ```
 
-使用者啟動單一 daemon；agent 直接呼叫 HTTP endpoint。stdio proxy 與本機 IPC 已移除。Daemon 擁有 WebSocket listener、extension 連線、工具執行與記憶體內 instance registry；重啟後 registry 清空，由 extension 重連並重新註冊。
+使用者啟動單一 daemon；agent 直接呼叫 HTTP endpoint。MCPB 桌面安裝包改由桌面 app 以 `stdio` 模式啟動同一個 daemon，並在同一行程內透過 stdin/stdout 提供 MCP（[ADR 0003](adr/0003-mcpb-stdio-entry.md)）。Daemon 擁有 WebSocket listener、extension 連線、工具執行與記憶體內 instance registry；重啟後 registry 清空，由 extension 重連並重新註冊。
 
 ## HTTP transport
 
@@ -51,7 +51,7 @@ Daemon 未實作 agent 數量配額或持久的 agent session；所有 agent 共
 ## 生命週期
 
 1. CLI 載入使用者設定檔；首次建立設定與兩組亂數 token。套用 ENV 覆寫並驗證設定，正式模式 allowlist 為選填。
-2. 啟動 WebSocket bridge 與 HTTP listener；任一失敗會清理已建立的資源。不掃描替代 port，重複啟動回報 port 被占用，不再使用 IPC duplicate probe。
+2. 啟動 WebSocket bridge 與 HTTP listener；任一失敗會清理已建立的資源。不掃描替代 port，重複啟動回報 port 被占用。
 3. Agent 直接 initialize 與 tools/list。Daemon 離線時 HTTP 無法連線；extension 尚未連線時工具回 `EXTENSION_NOT_CONNECTED`。
 4. HTTP response socket 中斷時取消該請求的 bridge 等待，其他請求不受影響。工具錯誤維持安全的 MCP `isError` 回覆。
 5. `SIGINT`、`SIGTERM` 或 `close()` 停止接受新連線，等待在途請求的 HTTP response 送完，預設最多 1000 ms。成功送完後正常關閉；僅在超時且仍有請求時取消等待並強制關閉 HTTP sockets，然後關閉 WebSocket bridge。拒絕 upgrade 的 socket 在送完 HTTP 拒絕回覆後關閉。`close()` 可重複呼叫。

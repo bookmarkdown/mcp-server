@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { startDaemon } from './daemon/service.js';
 import type { RuntimeMode } from './config.js';
 import { SettingsStore } from './settings.js';
+import { startStdio } from './stdio.js';
 
 export async function runCli(
   runtimeMode: RuntimeMode = 'production',
@@ -12,15 +13,23 @@ export async function runCli(
     const [requestedMode, ...extraArguments] = process.argv.slice(2);
     const mode = requestedMode ?? 'daemon';
     if (
-      mode !== 'daemon' ||
+      (mode !== 'daemon' && mode !== 'stdio') ||
       extraArguments.length > 0
     ) {
       throw new Error(
-        'Usage: bookmarkdown-mcp-server [daemon] (defaults to daemon).',
+        'Usage: bookmarkdown-mcp-server [daemon|stdio] (defaults to daemon).',
       );
     }
 
     const settings = await SettingsStore.load();
+    if (mode === 'stdio') {
+      const session = await startStdio({
+        env: settings.effectiveEnv(), settings, runtimeMode,
+        onLog: (message) => console.error(message),
+      });
+      console.error(`BookMarkdown MCP server running on stdio. Pair the extension from the settings page: ${session.daemon.managementUrl}`);
+      return;
+    }
     const result = await startDaemon({
       env: settings.effectiveEnv(), settings,
       runtimeMode,

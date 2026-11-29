@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-BookMarkdown MCP Server 讓 agent 直接透過 MCP Streamable HTTP 呼叫本機 daemon。Daemon 保留 browser extension WebSocket bridge；stdio proxy 與本機 IPC 已移除。
+BookMarkdown MCP Server 讓 agent 直接透過 MCP Streamable HTTP 呼叫本機 daemon。Daemon 保留 browser extension WebSocket bridge；支援 MCP Bundle（`.mcpb`）的桌面 app（例如 Claude Desktop）也可以改用 stdio 啟動它。
 
 目前仍在 1.0 前的開發階段，功能與介面可能調整。
 
@@ -71,7 +71,11 @@ npm start
 }
 ```
 
-將 token 佔位值換成管理頁上執行中的 MCP token。區網 client 改用顯示的私有 IP HTTP URL。Host 不會啟動 daemon，請另外保持 daemon 執行；舊 stdio `command`／`args` 設定改用 HTTP。
+將 token 佔位值換成管理頁上執行中的 MCP token。區網 client 改用顯示的私有 IP HTTP URL。Host 不會啟動 daemon，請另外保持 daemon 執行。
+
+### Claude Desktop（MCP Bundle，預覽）
+
+`npm run pack:mcpb` 會產生 `build/mcpb/bookmarkdown-mcp-server-<version>.mcpb`。在 Claude Desktop（Settings > Extensions）安裝後，Claude Desktop 會自行以 `stdio` 模式啟動 server，同一行程內也會執行 extension bridge 與本機設定頁。開啟 `http://127.0.0.1:38472/`，用一鍵配對連接 extension。同一台電腦不要同時另外執行 daemon，否則 port 衝突，安裝包會啟動失敗。尚未在真實 Claude Desktop 上驗證，詳見 [ADR 0003](docs/adr/0003-mcpb-stdio-entry.md)。
 
 所有 agent 共用憑證、browser instances、權限與請求額度，沒有分頁獨占。請協調衝突的分頁操作，詳見[請求配對與上限](docs/architecture.md#多-agent-請求配對與共享狀態)。
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
-BookMarkdown MCP Server lets agents call a local daemon directly through MCP Streamable HTTP. The daemon retains the browser extension WebSocket bridge; the stdio proxy and local IPC have been removed.
+BookMarkdown MCP Server lets agents call a local daemon directly through MCP Streamable HTTP. The daemon retains the browser extension WebSocket bridge; desktop apps that install MCP Bundles (`.mcpb`), such as Claude Desktop, can instead launch it over stdio.
 
 The project is in pre-1.0 development; features and interfaces may change.
 
@@ -71,7 +71,11 @@ Start the daemon, then configure your MCP host for Streamable HTTP. The host mus
 }
 ```
 
-Replace the token placeholder with the running MCP token from the management page. LAN clients use the displayed private-IP HTTP URL. The host does not start the daemon; keep it running separately. Migrate old stdio `command`/`args` configurations to HTTP.
+Replace the token placeholder with the running MCP token from the management page. LAN clients use the displayed private-IP HTTP URL. The host does not start the daemon; keep it running separately.
+
+### Claude Desktop (MCP Bundle, preview)
+
+`npm run pack:mcpb` builds `build/mcpb/bookmarkdown-mcp-server-<version>.mcpb`. Install it in Claude Desktop (Settings > Extensions). Claude Desktop then starts the server itself in `stdio` mode, which also runs the extension bridge and the local settings page in the same process. Open `http://127.0.0.1:38472/` and use one-click pairing to connect the extension. Do not run a separate daemon on the same machine at the same time: the ports would conflict and the bundle fails to start. Real Claude Desktop installation is not verified yet; see [ADR 0003](docs/adr/0003-mcpb-stdio-entry.md).
 
 Agents share credentials, browser instances, permissions and request limits, without exclusive tab ownership. Coordinate conflicting tab changes; see [request routing and limits (Traditional Chinese)](docs/architecture.md#多-agent-請求配對與共享狀態).
 

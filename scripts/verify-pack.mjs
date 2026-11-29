@@ -92,9 +92,6 @@ try {
   const installedPackage = JSON.parse(
     readFileSync(join(installedPackageDirectory, "package.json"), "utf8"),
   );
-  if ([...packedPaths].some(path => path.startsWith('dist/ipc/') || path.startsWith('dist/proxy/'))) {
-    throw new Error('Package contains retired IPC/proxy files.');
-  }
   const reservePort = async () => {
     const server = createServer();
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

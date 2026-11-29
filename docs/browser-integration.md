@@ -43,7 +43,7 @@ ms.topic: how-to
 
 ## Agent 連線
 
-Agent 直接透過 daemon 的 MCP Streamable HTTP `/mcp` endpoint 呼叫，不再啟動 stdio proxy 或使用 IPC。預設 HTTP URL 為 `http://127.0.0.1:38472/mcp`，使用獨立的 `BOOKMARKDOWN_MCP_TOKEN` Bearer header。Extension 仍透過下列 WebSocket contract 與 `BOOKMARKDOWN_BRIDGE_TOKEN` 配對；其協定版本與 browser RPC 不變。HTTP 設定見 [README](../README.zh-TW.md)。
+Agent 直接透過 daemon 的 MCP Streamable HTTP `/mcp` endpoint 呼叫；MCPB 安裝包則由桌面 app 以 `stdio` 模式啟動同一個 daemon（[ADR 0003](adr/0003-mcpb-stdio-entry.md)）。預設 HTTP URL 為 `http://127.0.0.1:38472/mcp`，使用獨立的 `BOOKMARKDOWN_MCP_TOKEN` Bearer header。Extension 仍透過下列 WebSocket contract 與 `BOOKMARKDOWN_BRIDGE_TOKEN` 配對；其協定版本與 browser RPC 不變。HTTP 設定見 [README](../README.zh-TW.md)。
 
 ## 連線條件
 
