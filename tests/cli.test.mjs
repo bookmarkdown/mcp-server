@@ -59,7 +59,7 @@ test('rejects invalid or extra subcommand arguments', async () => {
     assert.notEqual(result.code, 0);
     assert.match(
       result.stderr,
-      /Usage: bookmarkdown-mcp-server \[daemon\] \(defaults to daemon\)/,
+      /Usage: bookmarkdown-mcp-server \[daemon\|stdio\] \(defaults to daemon\)/,
     );
     assert.equal(result.stdout, '');
   }
@@ -94,7 +94,7 @@ test(
     assert.notEqual(result.code, 0);
     assert.match(
       result.stderr,
-      /Usage: bookmarkdown-mcp-server \[daemon\] \(defaults to daemon\)/,
+      /Usage: bookmarkdown-mcp-server \[daemon\|stdio\] \(defaults to daemon\)/,
     );
     assert.equal(result.stdout, '');
   },

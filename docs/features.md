@@ -7,7 +7,7 @@ ms.topic: reference
 
 ## 本機架構
 
-使用者手動以前景程序啟動 daemon，agent 直接透過 `http://127.0.0.1:38472/mcp` 呼叫 MCP Streamable HTTP。stdio proxy 與本機 IPC 已移除；CLI 僅接受 `daemon`，省略時也啟動 daemon。
+使用者手動以前景程序啟動 daemon，agent 直接透過 `http://127.0.0.1:38472/mcp` 呼叫 MCP Streamable HTTP。CLI 接受 `daemon`（省略時預設）與 `stdio`。`stdio` 供 MCPB 桌面安裝包使用：桌面 app 啟動程序，同一行程內執行完整 daemon，MCP 走 stdin/stdout（[ADR 0003](adr/0003-mcpb-stdio-entry.md)）。舊的 stdio proxy 與本機 IPC 不再提供。
 
 `npm start` 使用正式模式，`npm run dev -- daemon` 使用開發模式，不依 `NODE_ENV` 判斷模式。CLI 自動讀取或建立設定檔與兩組 token，不需 ENV；production extension ID allowlist 為選填。ENV 優先於設定檔，HTTP port 預設 `38472`。MCP 無狀態 JSON 回覆不建立 session，非 POST 方法回 `405`；此限制不適用管理頁 GET。Daemon 離線時 initialize、tools/list 與 tools/call 都無法連線。啟動失敗會清理 listener；port 被占用時不掃描其他 port。設定與 migration 見 [README](../README.zh-TW.md)。
 
