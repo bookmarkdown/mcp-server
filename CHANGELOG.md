@@ -1,5 +1,12 @@
 # @bookmarkdown/mcp-server
 
+## 0.6.0
+
+### Minor Changes
+
+- ff1da12: Add library write tools for saved bookmarks and tags through authenticated extension instances: bookmarks.create, bookmarks.update, bookmarks.delete, bookmarks.replaceTags, bookmarks.setTagMembership, tags.create, tags.createPath, tags.update and tags.delete, plus the read-only tags.previewDelete. bookmarks.create and bookmarks.update accept optional tagPaths (`::`-separated hierarchy paths) alongside tagIds; missing path segments are created and the leaf tags assigned in the same atomic transaction, which rolls back on failure. Mutations are never retried automatically.
+- 6fc0542: Add browser.searchTabs and browser.readTabContent for filtered tab discovery and bounded page-text reading (the only tool that returns page content). tags.previewDelete now returns directChildNames and uncategorizedCount to match the companion extension.
+
 ## 0.5.0
 
 ### Minor Changes
