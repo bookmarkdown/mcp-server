@@ -1,5 +1,11 @@
 # @bookmarkdown/mcp-server
 
+## 0.7.1
+
+### Patch Changes
+
+- 9489f0a: `stdio` exits explicitly after stdin closes, even when the host keeps the event loop alive. The stdio forwarder fails only the affected request when it times out, and exits when the running server rejects its MCP token after a token rotation, so the host restarts it with the new settings.
+
 ## 0.7.0
 
 ### Minor Changes
