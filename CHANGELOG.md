@@ -1,5 +1,16 @@
 # @bookmarkdown/mcp-server
 
+## 0.7.0
+
+### Minor Changes
+
+- 447c790: Add a `stdio` CLI mode for MCP Bundle (`.mcpb`) desktop hosts such as Claude Desktop. It runs the full daemon (extension bridge, local settings page, HTTP endpoint) in the same process and serves MCP over stdin/stdout. `npm run pack:mcpb` builds the bundle. The `EXTENSION_NOT_CONNECTED` message now points to the local settings page for one-click pairing.
+
+### Patch Changes
+
+- 9e7c8c8: Log the package version, mode and Node.js runtime (version and executable path) to stderr at startup, so desktop hosts that run the bundle with their own Node.js show which runtime they use. Exit explicitly when startup fails, so a host that keeps the process alive sees the failure instead of waiting for initialize.
+- 9e7c8c8: `stdio` forwards to an already running BookMarkdown server on the same machine (verified by its MCP token) instead of failing on the port conflict, so Claude Desktop's Cowork and Code sessions get the BookMarkdown tools.
+
 ## 0.6.0
 
 ### Minor Changes
