@@ -71,7 +71,7 @@ Start the daemon, then configure your MCP host for Streamable HTTP. The host mus
 }
 ```
 
-Replace the token placeholder with the running MCP token from the management page. LAN clients use the displayed private-IP HTTP URL. The host does not start the daemon; keep it running separately. Migrate old stdio proxy `command`/`args` configurations to HTTP.
+Replace the token placeholder with the running MCP token from the management page. LAN clients use the displayed private-IP HTTP URL. The host does not start the daemon; keep it running separately.
 
 ### Claude Desktop (MCP Bundle, preview)
 

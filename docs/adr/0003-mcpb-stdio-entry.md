@@ -8,13 +8,13 @@ ms.topic: architecture
 
 ## Context
 
-Using the server requires Node.js, a terminal that keeps the daemon running, and copying a URL and Bearer token into the MCP host. Desktop hosts such as Claude Desktop can install an MCP Bundle (`.mcpb`): a zip with a `manifest.json` that the host launches as a stdio MCP server using its own Node.js runtime. The 0.4.0 release removed the earlier stdio proxy and local IPC in favour of a single HTTP daemon. This ADR replaces the former `docs/proposals/mcpb-desktop-bundle.md`.
+Using the server requires Node.js, a terminal that keeps the daemon running, and copying a URL and Bearer token into the MCP host. Desktop hosts such as Claude Desktop can install an MCP Bundle (`.mcpb`): a zip with a `manifest.json` that the host launches as a stdio MCP server using its own Node.js runtime. This ADR replaces the former `docs/proposals/mcpb-desktop-bundle.md`.
 
 ## Decision
 
 Add a `stdio` CLI mode (`bookmarkdown-mcp-server stdio`) and ship it as an `.mcpb` bundle.
 
-* **In-process, not a proxy.** `stdio` starts the same daemon as `daemon` mode (WebSocket bridge, local management page, HTTP `/mcp`, settings file) and connects one MCP server to stdin/stdout through the SDK `StdioServerTransport`. Both transports use the same bridge-backed tool executor. No IPC or forwarding layer is reintroduced.
+* **In-process.** `stdio` starts the same daemon as `daemon` mode (WebSocket bridge, local management page, HTTP `/mcp`, settings file) and connects one MCP server to stdin/stdout through the SDK `StdioServerTransport`. Both transports use the same bridge-backed tool executor; there is no forwarding layer.
 * **Port conflicts fail.** If another server already holds the HTTP or WebSocket port, `stdio` exits with an error, like `daemon`. It does not pick another port and does not forward to an existing daemon. Users run either the bundle or a separately started daemon on one machine.
 * **Lifecycle follows the host.** The process stops when stdin closes or on SIGINT/SIGTERM. Shutdown uses the daemon's drain-then-abort rules, so pending bridge requests are cleared and side-effecting operations are not retried.
 * **No credentials in the manifest.** The manifest has no `user_config` token fields. Tokens stay in the per-user settings file created on first start; pairing uses the existing loopback management page and one-click pairing. The `EXTENSION_NOT_CONNECTED` message points to that page.

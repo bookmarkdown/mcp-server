@@ -71,7 +71,7 @@ npm start
 }
 ```
 
-將 token 佔位值換成管理頁上執行中的 MCP token。區網 client 改用顯示的私有 IP HTTP URL。Host 不會啟動 daemon，請另外保持 daemon 執行；舊 stdio proxy 的 `command`／`args` 設定改用 HTTP。
+將 token 佔位值換成管理頁上執行中的 MCP token。區網 client 改用顯示的私有 IP HTTP URL。Host 不會啟動 daemon，請另外保持 daemon 執行。
 
 ### Claude Desktop（MCP Bundle，預覽）
 
