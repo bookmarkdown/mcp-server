@@ -113,7 +113,9 @@ test('stdio mode fails instead of picking another port when the daemon port is t
   const occupied = createNetServer();
   await new Promise((resolve) => occupied.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve) => occupied.close(resolve)));
-  const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(occupied.address().port), BOOKMARKDOWN_WS_PORT: String(await freePort()) });
+  // The interval keeps the event loop alive, like a host-managed utility process.
+  const keepAlive = `--import=data:text/javascript,${encodeURIComponent('setInterval(() => {}, 1000)')}`;
+  const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(occupied.address().port), BOOKMARKDOWN_WS_PORT: String(await freePort()), NODE_OPTIONS: keepAlive });
   session.ready.catch(() => undefined);
   const exit = await within(session.exited, 5000, () => `stdio did not exit: ${session.state.stderr}`);
   assert.equal(exit.code, 1);

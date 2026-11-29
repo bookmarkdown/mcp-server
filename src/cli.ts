@@ -44,8 +44,12 @@ export async function runCli(
     );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown startup error.';
-    console.error(`BookMarkdown MCP server failed to start: ${message}`);
     process.exitCode = 1;
+    // Exit explicitly: hosts such as Claude Desktop run the server in a process
+    // whose event loop stays alive, and wait for initialize until they time out.
+    const exit = () => process.exit(1);
+    setTimeout(exit, 1000).unref();
+    process.stderr.write(`BookMarkdown MCP server failed to start: ${message}\n`, exit);
   }
 }
 
