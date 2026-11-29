@@ -16,7 +16,7 @@ When `stdio` cannot start because a port is in use, it probes `http://127.0.0.1:
 
 * **Forward only to BookMarkdown.** The copy forwards only when the probe returns HTTP 200 with `serverInfo.name` `bookmarkdown-mcp-server` within 2 seconds. Otherwise it exits with the original startup error, as before.
 * **Plain JSON-RPC relay.** Each stdin line is sent as one POST to the stateless JSON endpoint; responses are written to stdout as one line each, and `202` responses (notifications) write nothing. The owning server performs all authentication, schema, limit and capability checks, so the forwarder has no tool logic of its own and does not start a bridge, management page or HTTP listener.
-* **Owner loss ends the forwarder.** If the owning server stops answering, the pending request gets a JSON-RPC error and the forwarder exits with status 1, so the host can start a copy that owns the ports. Requests are never resent.
+* **Owner loss ends the forwarder.** If the owning server cannot be reached, or rejects the MCP token because it restarted with a rotated one, the pending request gets a JSON-RPC error and the forwarder exits with status 1, so the host can start a copy that owns the ports or reads the new settings. A request that exceeds the 120-second forwarding limit fails alone and the forwarder keeps running. Requests are never resent.
 * **Lifecycle.** The forwarder exits with status 0 when stdin closes, after in-flight requests finish.
 * The owner may be any BookMarkdown server on the machine, including a separately started `daemon`, so running a daemon and the bundle together no longer fails.
 
@@ -28,4 +28,4 @@ When `stdio` cannot start because a port is in use, it probes `http://127.0.0.1:
 
 ## Verification
 
-`tests/stdio.test.mjs` covers forwarding `initialize`, `tools/list`, a tool call and a notification through a second copy; clean stdout and exit on stdin close while the owner keeps running; exit with an error once the owner stops; and no forwarding when the token is rejected or the port is held by a non-BookMarkdown listener. On Windows with Claude Desktop 6.28899.6.0, the shared-pool copy of 0.6.2 forwarded (`negotiated protocol version: 2025-11-25`, 21 tools) and a Code session called `devices.list` and `browser.countOpenWindows`.
+`tests/stdio.test.mjs` covers forwarding `initialize`, `tools/list`, a tool call and a notification through a second copy; clean stdout and exit on stdin close while the owner keeps running; exit with an error once the owner stops; and no forwarding when the token is rejected or the port is held by a non-BookMarkdown listener. `tests/stdio-proxy.test.mjs` covers a timed-out request failing alone and exit when the token is rejected after a restart. On Windows with Claude Desktop 6.28899.6.0, the shared-pool copy of 0.6.2 forwarded (`negotiated protocol version: 2025-11-25`, 21 tools) and a Code session called `devices.list` and `browser.countOpenWindows`.

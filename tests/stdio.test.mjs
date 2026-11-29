@@ -76,7 +76,9 @@ function startStdio(t, env, { configFile, readyPattern = /running on stdio/ } = 
 test('stdio mode serves MCP on stdin/stdout, keeps the bridge running and exits when stdin closes', async (t) => {
   const httpPort = await freePort();
   const wsPort = await freePort();
-  const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(httpPort), BOOKMARKDOWN_WS_PORT: String(wsPort) });
+  // The interval keeps the event loop alive, like a host-managed utility process.
+  const keepAlive = `--import=data:text/javascript,${encodeURIComponent('setInterval(() => {}, 1000)')}`;
+  const session = startStdio(t, { BOOKMARKDOWN_MCP_PORT: String(httpPort), BOOKMARKDOWN_WS_PORT: String(wsPort), NODE_OPTIONS: keepAlive });
   await session.ready;
   assert.match(session.state.stderr, new RegExp(`settings page: http://127\\.0\\.0\\.1:${httpPort}/`));
   assert.ok(session.state.stderr.includes(`(stdio) on Node.js ${process.version} (${process.execPath})`), session.state.stderr);

@@ -11,6 +11,8 @@ export interface StdioProxyOptions {
   stdin?: Readable;
   stdout?: Writable;
   onLog?: (message: string) => void;
+  /** Per-request limit; a timeout fails that request only. */
+  forwardTimeoutMs?: number;
 }
 
 export interface StdioProxySession {
@@ -84,10 +86,15 @@ export async function startStdioProxy(options: StdioProxyOptions): Promise<Stdio
       return;
     }
     let response: Response;
+    const timeout = AbortSignal.timeout(options.forwardTimeoutMs ?? FORWARD_TIMEOUT_MS);
     try {
-      response = await post(mcpUrl, http.token, line, AbortSignal.any([controller.signal, AbortSignal.timeout(FORWARD_TIMEOUT_MS)]));
+      response = await post(mcpUrl, http.token, line, AbortSignal.any([controller.signal, timeout]));
     } catch {
       if (controller.signal.aborted) return;
+      if (timeout.aborted) {
+        fail(id, 'The BookMarkdown server did not answer in time.');
+        return;
+      }
       // The owning server is gone. Exit so the host can start a copy that owns the ports.
       fail(id, 'The BookMarkdown server that owns the local ports stopped. Restart the BookMarkdown extension in the host.');
       options.onLog?.(`BookMarkdown MCP server at ${mcpUrl} is no longer reachable; stopping the stdio forwarder.`);
@@ -95,6 +102,13 @@ export async function startStdioProxy(options: StdioProxyOptions): Promise<Stdio
       return;
     }
     if (response.status === 202) return;
+    if (response.status === 401) {
+      // The owner restarted with a rotated token. Exit so the host starts a copy that reads the new settings.
+      fail(id, 'The BookMarkdown server rejected the MCP token. Restart the BookMarkdown extension in the host.');
+      options.onLog?.(`BookMarkdown MCP server at ${mcpUrl} rejected the MCP token; stopping the stdio forwarder.`);
+      stop(1);
+      return;
+    }
     let body: unknown;
     try {
       body = response.ok ? await response.json() : undefined;
