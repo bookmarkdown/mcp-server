@@ -40,6 +40,8 @@ export async function runCli(
         process.exit(await proxy.closed);
       }
       console.error(`BookMarkdown MCP server running on stdio. Pair the extension from the settings page: ${session.daemon.managementUrl}`);
+      // A host-managed process can keep the event loop alive after stdin closes; exit once shutdown is done.
+      void session.closed.then(() => setImmediate(() => process.exit()));
       return;
     }
     const result = await startDaemon({
